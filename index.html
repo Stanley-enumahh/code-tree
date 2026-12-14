@@ -70,6 +70,19 @@
     margin-left: 3px; animation: caret 1s steps(1) infinite; }
   @keyframes caret { 50% { opacity: 0; } }
 
+  #snd {
+    position: fixed; z-index: 5;
+    top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right));
+    min-height: 44px; padding: 0 16px; border-radius: 22px;
+    font: 13px/1 "JetBrains Mono", Consolas, Menlo, monospace; letter-spacing: .4px;
+    color: rgba(210,235,220,.75); background: rgba(10,20,34,.5);
+    border: 1px solid rgba(160,200,180,.25); cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #snd:hover { color: #fff; border-color: rgba(160,200,180,.5); }
+  #snd:focus-visible { outline: 2px solid #ffd34d; outline-offset: 2px; }
+  #snd[aria-pressed="true"] { color: #ffe9a8; border-color: rgba(255,211,77,.45); }
+
   .corner { position: absolute; color: rgba(160,200,180,.42); letter-spacing: .5px; white-space: nowrap; }
 </style>
 </head>
@@ -94,6 +107,7 @@
   <div class="corner" id="count"></div>
   <div class="vignette"></div>
 </div>
+<button id="snd" type="button" aria-pressed="false" aria-label="Sound">♪ off</button>
 
 <script>
 {
@@ -379,6 +393,7 @@ function out(node, pan) {
 
 function startAudio() {
   AC = new (window.AudioContext || window.webkitAudioContext)();
+  AC.onstatechange = () => label();
   master = AC.createGain(); master.gain.value = 0; master.connect(AC.destination);
 
   // a small echoey room: delay with feedback, darkened
@@ -468,13 +483,27 @@ function setSound(on) {
   master.gain.cancelScheduledValues(t);
   master.gain.setValueAtTime(master.gain.value, t);
   master.gain.linearRampToValueAtTime(on ? 1 : 0, t + (on ? 2.5 : 0.4));
+  label();
 }
+
+// the switch shows what the visitor actually hears: "on" only once audio is really playing
+const sndBtn = $("snd");
+function label() {
+  const audible = soundOn && AC && AC.state === "running";
+  sndBtn.textContent = audible ? "♪ on" : "♪ off";
+  sndBtn.setAttribute("aria-pressed", audible);
+}
+sndBtn.addEventListener("click", () => {
+  if (soundOn && AC && AC.state !== "running") AC.resume().then(label);   // was blocked: unblock
+  else setSound(!soundOn);
+});
 
 // try to start straight away; browsers usually hold audio until the first touch, click or key,
 // so the ambience also fades in on the first interaction anywhere on the page
 const KICK = ["pointerdown", "touchend", "click", "keydown"];
-function kick() {
-  if (!AC) setSound(true); else AC.resume();
+function kick(e) {
+  if (e && e.target && e.target.closest && e.target.closest("#snd")) return;   // the switch handles itself
+  if (!AC) setSound(true); else if (soundOn) AC.resume();
   if (AC.state === "running") KICK.forEach(ev => removeEventListener(ev, kick, true));
 }
 KICK.forEach(ev => addEventListener(ev, kick, true));
