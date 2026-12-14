@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Polyglot Christmas Tree</title>
+<meta name="claude:search" content="An animated Christmas tree drawn entirely from real lines of code in dozens of programming languages. Each line curves out from a central code trunk as a drooping fir branch, with strings and numbers glowing as blinking coloured bulbs under a gold star. Code-character snow falls on a dark navy background. A festive code-art greeting card in 16:9.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A Christmas tree grown from real code in 40+ programming languages, with blinking bulbs and falling code-snow.">
+<meta property="og:title" content="A Christmas tree made of code">
+<meta property="og:description" content="Every branch is a real line of code in a different language. The strings and numbers are the lights.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="A Christmas tree made of code">
+<meta name="twitter:description" content="Every branch is a real line of code in a different language. The strings and numbers are the lights.">
+<style>
+  html, body { margin: 0; height: 100%; background: #02040a; overflow: hidden; }
+
+  /* X / Twitter in-feed media size: 16:9, 1600 x 900 */
+  #stage {
+    position: absolute; left: 50%; top: 50%; width: 1600px; height: 900px;
+    background: radial-gradient(ellipse 55% 60% at 50% 48%, #0d1b30 0%, #070e1b 55%, #03060c 100%);
+    overflow: hidden;
+    font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", Consolas, "Courier New", monospace;
+    transform-origin: center center;
+  }
+  #snow, #tree { position: absolute; inset: 0; }
+  .vignette { position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.65) 100%); }
+  .floor { position: absolute; left: 50%; top: 735px; width: 1000px; height: 110px; transform: translateX(-50%);
+    background: radial-gradient(ellipse at center, rgba(90,200,140,.13), transparent 70%); filter: blur(4px); }
+
+  #tree text { font-family: inherit; white-space: pre; }
+  .kw { fill: #74e394; }
+  .br { fill: #93d6a8; }
+  .light { fill: var(--c); animation: blink var(--d, 1.6s) var(--t, ease-in-out) var(--delay, 0s) infinite; }
+  .glow tspan { fill: transparent; }
+  .glow tspan.light { fill: var(--c); }
+  @keyframes blink {
+    0%, 100% { fill-opacity: 1; }
+    50%      { fill-opacity: .2; }
+  }
+  .trunk { fill: #a8733f; }
+
+  #star {
+    position: absolute; left: 50%; top: 48px; transform: translateX(-50%);
+    font-size: 66px; line-height: 1; color: #ffd84f;
+    animation: star 2.4s ease-in-out infinite;
+  }
+  #star::before {
+    content: ""; position: absolute; left: 50%; top: 50%; width: 220px; height: 220px;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle, rgba(255,216,79,.33), transparent 60%);
+    border-radius: 50%; z-index: -1;
+  }
+  @keyframes star {
+    0%,100% { text-shadow: 0 0 10px #ffd84f, 0 0 30px #ffb400, 0 0 60px #ff9d00; filter: brightness(1.15); }
+    50%     { text-shadow: 0 0 4px #ffd84f, 0 0 14px #ffb400; filter: brightness(.9); }
+  }
+
+  .prompt { position: absolute; left: 50%; top: 838px; transform: translateX(-50%);
+    font-size: 22px; color: #cfe8d8; letter-spacing: .5px; white-space: pre; }
+  .prompt .p { color: #6fe08f; }
+  .prompt .s { color: #ffd34d; text-shadow: 0 0 8px rgba(255,211,77,.5); }
+  .caret { display: inline-block; width: 11px; height: 22px; background: #cfe8d8; vertical-align: -4px;
+    margin-left: 3px; animation: caret 1s steps(1) infinite; }
+  @keyframes caret { 50% { opacity: 0; } }
+
+  .corner { position: absolute; font-size: 14px; color: rgba(160,200,180,.38); letter-spacing: .5px; }
+  .corner.tl { left: 36px; top: 30px; }
+  .corner.br { right: 36px; bottom: 28px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="snow" width="1600" height="900"></canvas>
+  <div class="floor"></div>
+  <svg id="tree" viewBox="0 0 1600 900" width="1600" height="900">
+    <defs>
+      <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+        <feGaussianBlur stdDeviation="2.4" result="b"/>
+        <feMerge><feMergeNode in="b"/><feMergeNode in="b"/></feMerge>
+      </filter>
+    </defs>
+    <g id="paths"></g>
+    <g id="trunk"></g>
+    <g id="glowLayer" class="glow" filter="url(#glow)"></g>
+    <g id="baseLayer"></g>
+  </svg>
+  <div id="star">★</div>
+  <div class="prompt"><span class="p">$</span> ./merry --christmas <span class="s">"2026"</span><span class="caret"></span></div>
+  <div class="corner tl">~/xmas/tree.polyglot</div>
+  <div class="corner br" id="count"></div>
+  <div class="vignette"></div>
+</div>
+
+<script>
+// ---------- code pool: every branch is one real line in some language ----------
+const POOL = [
+  ["C", `i++;`], ["Go", `x := 25`], ["YAML", `star: true`], ["Ruby", `puts "ho!"`],
+  ["Assembly", `mov eax, 25`], ["Fortran", `DO I = 1, 25`], ["Prolog", `nice(santa).`],
+  ["Lisp", `(car '(star))`], ["Python", `print("noel")`], ["Clojure", `(map inc [1 2 3])`],
+  ["Forth", `25 0 DO tree LOOP`], ["Bash", `echo "$SNOW" | wc`], ["Zig", `const star: u8 = 1;`],
+  ["COBOL", `DISPLAY "HO HO HO".`], ["Racket", `(define (jolly) "ho")`], ["CSS", `.star { color: gold; }`],
+  ["JavaScript", `const gift = "wrapped";`], ["Nim", `echo "jingle " & "bells"`], ["Erlang", `gift(Kid) -> wrap(Kid).`],
+  ["HTML", `<li class="gift">toy</li>`], ["VB.NET", `Dim Elves As Integer = 25`], ["SQL", `SELECT name FROM presents;`],
+  ["Pascal", `writeln('Merry Christmas');`], ["Rust", `let lights = vec![3, 6, 9];`], ["C#", `Console.WriteLine("Ho Ho Ho");`],
+  ["MATLAB", `snow = rand(900, 1600) > 0.998;`], ["PowerShell", `Get-Gift -Name "kite" | Wrap-It`],
+  ["Go", `func deck(halls []string) error {`], ["Julia", `cookies = [rand(1:12) for _ in 1:24]`],
+  ["Kotlin", `val bells = List(3) { "jingle-$it" }`], ["Ruby", `naughty = kids.reject(&:nice?).count`],
+  ["Groovy", `def sack = ['train', 'doll', 'kite']`], ["F#", `let elves = [1..25] |> List.map build`],
+  ["C", `for (int i = 0; i < 12; i++) days(i);`], ["Lisp", `(defun sleigh (r) (mapcar #'fly r 9))`],
+  ["R", `snow <- rnorm(1225, mean = 24, sd = 12)`], ["Rust", `fn light(n: u32) -> bool { n % 2 == 0 }`],
+  ["Haskell", `main = mapM_ putStrLn (replicate 3 "ho")`], ["Kotlin", `fun main() = repeat(3) { println("ho") }`],
+  ["TypeScript", `type Gift = { to: string; from: "santa" };`], ["Python", `gifts = [wrap(g) for g in sack if g.nice]`],
+  ["Objective-C", `[sleigh flyTo:@"North Pole" withSpeed:9];`], ["Scala", `val tree = (1 to 25).map(n => "*" * (2 * n - 1))`],
+  ["Java", `public class Sleigh { private int reindeer = 9; }`], ["Swift", `guard let chimney = house.chimney else { return }`],
+  ["C++", `std::vector<Ornament> tree(25, Ornament{Color::Red});`], ["C", `while (snow) { flake = rand() % 1600; fall(flake); }`],
+  ["Elixir", `Enum.each(1..12, fn day -> IO.puts("day #{day}") end)`], ["Python", `def deck(halls): return [h + " holly" for h in halls]`],
+  ["Go", `for _, kid := range kids { if kid.Nice { give(kid) } }`], ["Lua", `for i, elf in ipairs(workshop) do elf:hammer(i * 25) end`],
+  ["SQL", `UPDATE chimneys SET cookies = cookies - 12 WHERE id = 7;`], ["TypeScript", `const lights: string[] = ["red", "gold", "blue", "pink"];`],
+  ["Dart", `Future<void> deliver(List<Gift> g) async => await drop(g);`], ["Perl", `my %list = map { $_ => nice($_) ? 'gift' : 'coal' } @kids;`],
+  ["Java", `elves.stream().filter(Elf::awake).forEach(e -> e.build(25));`], ["Swift", `let tree = (1...25).map { String(repeating: "*", count: $0) }`],
+  ["JavaScript", `document.querySelectorAll(".light").forEach(b => b.blink());`], ["PHP", `$stockings = array_map(fn($s) => $s->fill('candy', 24), $wall);`],
+  ["OCaml", `let rec countdown n = if n = 0 then "Merry!" else countdown (n - 1)`],
+  ["C#", `var list = kids.Where(k => k.IsNice).Select(k => new Gift(k, "train"));`],
+];
+
+const KEYWORDS = new Set(("for if else in do end let val var const func fn type class public private static void int " +
+  "return async await guard defun def define map main print puts echo while range rec then " +
+  "SELECT FROM WHERE UPDATE SET DISPLAY DO LOOP Dim As my mov").split(" "));
+const LIGHT_COLORS = ["#ff4b4b", "#ffd34d", "#4fc3ff", "#ff6ad5", "#fff3c4", "#ff9a3c", "#ff4b4b", "#ffd34d"];
+const GREENS = ["#2f9e55", "#36a85d", "#3cb868", "#2a8c4b", "#43c071"];
+const TOKEN = /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(\b\d+\b)|([A-Za-z_]+)|([{}()\[\]<>])|(\*)/g;
+const SVGNS = "http://www.w3.org/2000/svg";
+
+// seeded RNG so the tree looks the same on every load
+let seed = 20261225;
+const rnd01 = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const rnd = (a, b) => a + rnd01() * (b - a);
+const pick = arr => arr[Math.floor(rnd01() * arr.length)];
+const el = (tag, attrs = {}) => { const e = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+
+// split a line of code into tokens: {text, cls, light}
+function tokenize(code) {
+  const out = []; let last = 0, m;
+  TOKEN.lastIndex = 0;
+  while ((m = TOKEN.exec(code))) {
+    if (m.index > last) out.push({ text: code.slice(last, m.index) });
+    const [tok, str, num, word, br, star] = m;
+    if (str || num || star) out.push({ text: tok, light: true });
+    else if (word && KEYWORDS.has(word)) out.push({ text: tok, cls: "kw" });
+    else if (br) out.push({ text: tok, cls: "br" });
+    else out.push({ text: tok });
+    last = m.index + tok.length;
+  }
+  if (last < code.length) out.push({ text: code.slice(last) });
+  if (!out.some(t => t.light)) {                    // every branch gets a bulb
+    const t = out[out.length - 1];
+    if (t.text.length > 1) { out.pop(); out.push({ text: t.text.slice(0, -1), cls: t.cls }, { text: t.text.slice(-1), light: true }); }
+    else { t.light = true; t.cls = undefined; }
+  }
+  for (const t of out) if (t.light) t.lp = {
+    c: pick(LIGHT_COLORS), d: rnd(0.8, 2.6).toFixed(2) + "s",
+    delay: (-rnd(0, 3)).toFixed(2) + "s", t: rnd01() < 0.4 ? "steps(2, jump-none)" : "ease-in-out"
+  };
+  return out;
+}
+
+function fillTextPath(tp, tokens) {
+  for (const t of tokens) {
+    const s = el("tspan"); s.textContent = t.text;
+    if (t.light) {
+      s.setAttribute("class", "light");
+      s.style.setProperty("--c", t.lp.c); s.style.setProperty("--d", t.lp.d);
+      s.style.setProperty("--delay", t.lp.delay); s.style.setProperty("--t", t.lp.t);
+    } else if (t.cls) s.setAttribute("class", t.cls);
+    tp.appendChild(s);
+  }
+}
+
+// ---------- tree geometry ----------
+const CX = 800, Y0 = 122, DY = 22, LEVELS = 24, TIERS = 5, MAX_L = 540;
+const pathsG = document.getElementById("paths");
+const glowG = document.getElementById("glowLayer");
+const baseG = document.getElementById("baseLayer");
+const unused = POOL.map((p, i) => i);
+const langs = new Set();
+
+function chooseCode(chars) {
+  let best = -1, bestD = 1e9;
+  for (const i of unused) { const d = Math.abs(POOL[i][1].length - chars); if (d < bestD) { bestD = d; best = i; } }
+  if (best < 0) best = Math.floor(rnd01() * POOL.length); else unused.splice(unused.indexOf(best), 1);
+  return POOL[best];
+}
+
+let id = 0;
+function branch(side, y, L, fs) {
+  // a fir branch: leaves the trunk slightly upward, then droops toward the tip
+  const rootX = CX + side * rnd(7, 11);
+  const tipX = CX + side * L, tipY = y + L * rnd(0.2, 0.3) + 4;
+  const cX = CX + side * L * rnd(0.42, 0.55), cY = y - L * rnd(0.03, 0.08);
+  // text must read left-to-right, so left branches run tip -> trunk
+  const d = side < 0 ? `M ${tipX} ${tipY} Q ${cX} ${cY} ${rootX} ${y}` : `M ${rootX} ${y} Q ${cX} ${cY} ${tipX} ${tipY}`;
+  const pid = "b" + (id++);
+  const path = el("path", { id: pid, d, fill: "none" });
+  pathsG.appendChild(path);
+  const plen = path.getTotalLength();
+
+  const [lang, code] = chooseCode(plen / (fs * 0.55));
+  langs.add(lang);
+  const tokens = tokenize(code);
+  const color = pick(GREENS);
+
+  const make = (layer) => {
+    const t = el("text", { "font-size": fs, fill: color });
+    const tp = el("textPath", { href: "#" + pid });
+    fillTextPath(tp, tokens);
+    t.appendChild(tp); layer.appendChild(t);
+    return t;
+  };
+  const base = make(baseG), glow = make(glowG);
+  const natural = base.getComputedTextLength();
+  const ls = Math.max(-1.2, Math.min(7, (plen * 0.97 - natural) / code.length));
+  base.setAttribute("letter-spacing", ls.toFixed(2));
+  glow.setAttribute("letter-spacing", ls.toFixed(2));
+}
+
+for (let k = 0; k < LEVELS; k++) {
+  const p = k / (LEVELS - 1);
+  const tierPos = (p * TIERS) % 1;                       // 0 at the start of each tier
+  const tierShape = k < 3 ? 1 : 0.58 + 0.42 * Math.pow(tierPos, 0.7);
+  const envelope = 26 + MAX_L * Math.pow(p, 1.05);
+  const fs = 11.5 + 4.5 * p;
+  const y = Y0 + k * DY;
+  for (const side of [-1, 1]) {
+    const L = envelope * tierShape * rnd(0.9, 1.08);
+    branch(side, y + (side > 0 ? DY * 0.45 : 0), Math.max(22, L), fs);
+  }
+}
+
+// ---------- trunk: code running down the middle, then a short stump ----------
+const trunkG = document.getElementById("trunk");
+// the trunk is one solid column: code running down the centre from under the star,
+// through every branch root, straight into the stump, which flares into roots at the ground
+const lastRootY = Y0 + (LEVELS - 1) * DY + DY * 0.45;
+const STUMP = ["}}}", "})}", "}) end", "}) end }", "};; done }", "}) end fi }", "}}} esac )) ;", "})} end fi done ));"];
+const stumpTop = lastRootY + 8;
+const stumpLH = 19;
+const groundY = stumpTop + (STUMP.length - 1) * stumpLH;
+
+const trunkTop = Y0 - 8;
+const vt = el("text", { class: "trunk", "font-size": 14, opacity: 0.85,
+  transform: `translate(${CX - 5} ${trunkTop}) rotate(90)` });
+vt.textContent = "while (tree.alive) { rings++; grow(branches, lights); } // trunk.c :: root";
+trunkG.appendChild(vt);
+const vLen = vt.getComputedTextLength(), want = stumpTop - trunkTop;
+vt.setAttribute("letter-spacing", ((want - vLen) / vt.textContent.length).toFixed(2));
+
+STUMP.forEach((t, j) => {
+  const s = el("text", { class: "trunk", "font-size": 15, "text-anchor": "middle",
+    x: CX, y: stumpTop + 12 + j * stumpLH, "letter-spacing": j < 2 ? 0 : 1 });
+  s.textContent = t; trunkG.appendChild(s);
+});
+document.querySelector(".floor").style.top = (groundY - 40) + "px";
+
+document.getElementById("count").textContent = `${langs.size} languages · 1 tree`;
+
+// ---------- falling code-snow ----------
+const cv = document.getElementById("snow"), ctx = cv.getContext("2d");
+const CH = ["*", ".", "+", "0", "1", "·", "*", "."];
+const flakes = Array.from({ length: 170 }, () => ({
+  x: Math.random() * 1600, y: Math.random() * 1800 - 900, v: 12 + Math.random() * 30, s: 10 + Math.random() * 8,
+  a: 0.08 + Math.random() * 0.3, sw: 0.4 + Math.random() * 1.2, ph: Math.random() * 6.28, c: CH[Math.floor(Math.random() * CH.length)]
+}));
+let prev = performance.now();
+function tick(now) {
+  const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+  ctx.clearRect(0, 0, 1600, 900);
+  ctx.fillStyle = "#cfe3ff";
+  for (const f of flakes) {
+    f.y += f.v * dt; f.ph += dt * f.sw;
+    if (f.y > 920) { f.y = -20; f.x = Math.random() * 1600; }
+    ctx.globalAlpha = f.a;
+    ctx.font = f.s + "px Consolas, monospace";
+    ctx.fillText(f.c, f.x + Math.sin(f.ph) * 14, f.y);
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+// ---------- scale the 1600x900 stage to the window ----------
+const stage = document.getElementById("stage");
+function fit() {
+  const k = Math.min(innerWidth / 1600, innerHeight / 900);
+  stage.style.transform = `translate(-50%, -50%) scale(${k})`;
+}
+addEventListener("resize", fit); fit();
+</script>
+</body>
+</html>
